@@ -37,6 +37,12 @@ CPMAddPackage(
   GITHUB_REPOSITORY kbinani/libminecraft-file
   GIT_TAG 6f00d2c6c06b400424b5418193410bfbc0fe76bf)
 
+if (EXISTS "${libminecraft-file_SOURCE_DIR}/include/mcfile/stream/gz-file-input-stream.hpp")
+  file(READ "${libminecraft-file_SOURCE_DIR}/include/mcfile/stream/gz-file-input-stream.hpp" _mcfile_gz_input_stream)
+  string(REPLACE "size_t read = gzfread(buffer, 1, size, fFile);" "int _gzRead = gzread(fFile, buffer, static_cast<unsigned int>(size));\n        size_t read = _gzRead > 0 ? static_cast<size_t>(_gzRead) : 0;" _mcfile_gz_input_stream "${_mcfile_gz_input_stream}")
+  file(WRITE "${libminecraft-file_SOURCE_DIR}/include/mcfile/stream/gz-file-input-stream.hpp" "${_mcfile_gz_input_stream}")
+endif()
+
 CPMAddPackage(
   NAME defer
   GITHUB_REPOSITORY kbinani/defer
