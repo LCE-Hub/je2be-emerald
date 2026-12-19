@@ -468,7 +468,7 @@ set(test_files
   test/bedrock-legacy-block.test.hpp
   test/parallel.test.hpp)
 
-if (NOT "${CMAKE_C_COMPILER_ID}" STREQUAL "MSVC")
+if (NOT MSVC AND NOT ANDROID)
   list(APPEND je2be_link_libraries pthread)
 endif()
 
