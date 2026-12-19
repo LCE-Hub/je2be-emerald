@@ -504,16 +504,18 @@ if(NOT JE2BE_CORE_LCE_ONLY)
             "CXXOPTS_BUILD_TESTS OFF")
 endif()
 
-CPMAddPackage(
-  NAME nlohmann_json
-  VERSION 3.12.0
-  # the git repo is incredibly large, so we download the archived include directory
-  URL https://github.com/nlohmann/json/releases/download/v3.12.0/include.zip
-  URL_HASH SHA256=b8cb0ef2dd7f57f18933997c9934bb1fa962594f701cd5a8d3c2c80541559372)
+if(NOT TARGET nlohmann_json)
+  CPMAddPackage(
+    NAME nlohmann_json
+    VERSION 3.12.0
+    # the git repo is incredibly large, so we download the archived include directory
+    URL https://github.com/nlohmann/json/releases/download/v3.12.0/include.zip
+    URL_HASH SHA256=b8cb0ef2dd7f57f18933997c9934bb1fa962594f701cd5a8d3c2c80541559372)
 
-if (nlohmann_json_ADDED)
-  add_library(nlohmann_json INTERFACE IMPORTED)
-  target_include_directories(nlohmann_json INTERFACE ${nlohmann_json_SOURCE_DIR}/include)
+  if (nlohmann_json_ADDED AND NOT TARGET nlohmann_json)
+    add_library(nlohmann_json INTERFACE IMPORTED)
+    target_include_directories(nlohmann_json INTERFACE ${nlohmann_json_SOURCE_DIR}/include)
+  endif()
 endif()
 
 CPMAddPackage(
