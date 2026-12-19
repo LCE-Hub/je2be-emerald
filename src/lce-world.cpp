@@ -92,7 +92,7 @@ public:
               innerChunks.emplace_back(cx, cz);
             }
           }
-        } else {
+        } else if (!options.fSkipEmptyRegions) {
           outerRegions.emplace_back(rx, rz);
         }
       }
@@ -123,9 +123,11 @@ public:
       return JE2BE_ERROR_PUSH(st);
     }
 
-    auto poiDirectory = outputDirectory / worldDir / "poi";
-    if (st = Terraform::Do(dimension, poiDirectory, *chunkTempDir, concurrency, progress, progressChunksOffset + numChunksInWorld); !st.ok()) {
-      return JE2BE_ERROR_PUSH(st);
+    if (!options.fSkipPostProcess) {
+      auto poiDirectory = outputDirectory / worldDir / "poi";
+      if (st = Terraform::Do(dimension, poiDirectory, *chunkTempDir, concurrency, progress, progressChunksOffset + numChunksInWorld); !st.ok()) {
+        return JE2BE_ERROR_PUSH(st);
+      }
     }
     if (progress && !progress->report({progressChunksOffset + 2 * numChunksInWorld, kProgressWeightTotal})) {
       return JE2BE_ERROR;
@@ -150,12 +152,21 @@ public:
       return JE2BE_ERROR;
     }
     progressChunks = progressChunksOffset + 3 * numChunksInWorld;
-    st = Parallel::Process<Pos2i>(
-        innerRegions,
-        concurrency,
-        bind(Lighting, _1, dimension, outputDirectory / worldDir / "region_", outputDirectory / worldDir / "region", &progressChunks, progress));
-    if (!st.ok()) {
-      return JE2BE_ERROR_PUSH(st);
+    if (options.fSkipPostProcess) {
+      std::error_code ec;
+      for (auto const &entry : std::filesystem::directory_iterator(outputDirectory / worldDir / "region_", ec)) {
+        if (entry.is_regular_file(ec)) {
+          Fs::Copy(entry.path(), outputDirectory / worldDir / "region" / entry.path().filename());
+        }
+      }
+    } else {
+      st = Parallel::Process<Pos2i>(
+          innerRegions,
+          concurrency,
+          bind(Lighting, _1, dimension, outputDirectory / worldDir / "region_", outputDirectory / worldDir / "region", &progressChunks, progress));
+      if (!st.ok()) {
+        return JE2BE_ERROR_PUSH(st);
+      }
     }
     Fs::DeleteAll(outputDirectory / worldDir / "region_");
 

@@ -4,6 +4,7 @@ project(je2be)
 include(cmake/CPM.cmake)
 
 option(JE2BE_CORE_USE_INTEL_COMPILER OFF)
+option(JE2BE_CORE_LCE_ONLY "Build only console-to-LCE converters" OFF)
 
 if ("${CMAKE_PROJECT_NAME}" STREQUAL "${PROJECT_NAME}")
   set(CMAKE_CXX_STANDARD 20)
@@ -414,6 +415,30 @@ set(je2be_src_files
   src/zip-file.cpp
   #end je2be-src files
   )
+if(JE2BE_CORE_LCE_ONLY)
+  set(je2be_src_files
+    src/java-block-data.cpp
+    src/lce-block-data.cpp
+    src/lce-chunk.cpp
+    src/lce-converter.cpp
+    src/lce-entity.cpp
+    src/lce-item.cpp
+    src/lce-savegame.cpp
+    src/lce-structure.cpp
+    src/lce-terraform.cpp
+    src/lce-tile-entity.cpp
+    src/lce-world.cpp
+    src/ps3-converter.cpp
+    src/terraform-block-property-accessor.cpp
+    src/terraform-fence-connectable.cpp
+    src/terraform-leaves.cpp
+    src/terraform-note-block.cpp
+    src/terraform-shape-of-stairs.cpp
+    src/terraform-wall-connectable.cpp
+    src/xbox360-converter.cpp
+    src/xbox360-save-bin.cpp
+    src/zip-file.cpp)
+endif()
 set(test_files
   test/main.cpp
   test/moving-piston.test.hpp
@@ -460,22 +485,24 @@ endif()
 list(APPEND je2be_include_directories ${LZ4_BINARY_DIR}/lib)
 list(APPEND je2be_include_directories ${icu-cmake_BINARY_DIR}/include)
 
-CPMAddPackage(
-  NAME leveldb
-  GITHUB_REPOSITORY kbinani/leveldb-stdfs
-  GIT_TAG 02db051ba84b6b71d7cc3eff4565870a989aec46
-  OPTIONS "LEVELDB_ZSTD OFF"
-          "LEVELDB_BUILD_TESTS OFF"
-          "LEVELDB_BUILD_BENCHMARKS OFF"
-          "LEVELDB_INSTALL OFF"
-          "LEVELDB_SNAPPY OFF")
+if(NOT JE2BE_CORE_LCE_ONLY)
+  CPMAddPackage(
+    NAME leveldb
+    GITHUB_REPOSITORY kbinani/leveldb-stdfs
+    GIT_TAG 02db051ba84b6b71d7cc3eff4565870a989aec46
+    OPTIONS "LEVELDB_ZSTD OFF"
+            "LEVELDB_BUILD_TESTS OFF"
+            "LEVELDB_BUILD_BENCHMARKS OFF"
+            "LEVELDB_INSTALL OFF"
+            "LEVELDB_SNAPPY OFF")
 
-CPMAddPackage(
-  NAME cxxopts
-  GITHUB_REPOSITORY jarro2783/cxxopts
-  VERSION 3.3.1
-  OPTIONS "CXXOPTS_BUILD_EXAMPLES OFF"
-          "CXXOPTS_BUILD_TESTS OFF")
+  CPMAddPackage(
+    NAME cxxopts
+    GITHUB_REPOSITORY jarro2783/cxxopts
+    VERSION 3.3.1
+    OPTIONS "CXXOPTS_BUILD_EXAMPLES OFF"
+            "CXXOPTS_BUILD_TESTS OFF")
+endif()
 
 CPMAddPackage(
   NAME nlohmann_json
@@ -504,7 +531,11 @@ CPMAddPackage(
           "MZ_SIGNING OFF"
           "MZ_LIBCOMP OFF")
 
-list(APPEND je2be_link_libraries mcfile leveldb minizip nlohmann_json defer icu::uc)
+if(JE2BE_CORE_LCE_ONLY)
+  list(APPEND je2be_link_libraries mcfile minizip nlohmann_json defer)
+else()
+  list(APPEND je2be_link_libraries mcfile leveldb minizip nlohmann_json defer icu::uc)
+endif()
 list(APPEND je2be_exe_link_libraries je2be)
 
 if (MSVC)
@@ -521,14 +552,16 @@ if (MSVC)
 endif()
 
 CPMAddPackage(
-  NAME pbar
-  GIT_TAG 226b9ad291d72c6859456d5188f33c932e2e730b
-  GIT_REPOSITORY https://github.com/estshorter/pbar.git)
-
-CPMAddPackage(
   NAME sparse
   GIT_TAG c3b933bb70817a6e20fa5ef23c89c2afcb5c0963
   GIT_REPOSITORY https://github.com/Arzaghi/sparse.git)
+
+if(NOT JE2BE_CORE_LCE_ONLY)
+  CPMAddPackage(
+    NAME pbar
+    GIT_TAG 226b9ad291d72c6859456d5188f33c932e2e730b
+    GIT_REPOSITORY https://github.com/estshorter/pbar.git)
+endif()
 
 add_library(je2be STATIC ${je2be_header_files} ${mcfile_header_files} ${je2be_src_files})
 target_include_directories(je2be PUBLIC
@@ -544,46 +577,49 @@ target_link_libraries(je2be INTERFACE ${je2be_link_libraries})
 target_link_directories(je2be INTERFACE ${je2be_link_directories})
 target_compile_definitions(je2be PUBLIC -DXXH_NAMESPACE=LZ4_)
 
-add_executable(j2b example/j2b.cpp ${je2be_header_files})
-target_link_libraries(j2b ${je2be_exe_link_libraries} cxxopts)
-target_include_directories(j2b PRIVATE ${pbar_SOURCE_DIR})
+if(NOT JE2BE_CORE_LCE_ONLY)
+  add_executable(j2b example/j2b.cpp ${je2be_header_files})
+  target_link_libraries(j2b ${je2be_exe_link_libraries} cxxopts)
+  target_include_directories(j2b PRIVATE ${pbar_SOURCE_DIR})
 
-add_executable(b2j example/b2j.cpp ${je2be_header_files})
-target_link_libraries(b2j ${je2be_exe_link_libraries} cxxopts)
-target_include_directories(b2j PRIVATE ${pbar_SOURCE_DIR})
+  add_executable(b2j example/b2j.cpp ${je2be_header_files})
+  target_link_libraries(b2j ${je2be_exe_link_libraries} cxxopts)
+  target_include_directories(b2j PRIVATE ${pbar_SOURCE_DIR})
 
-add_executable(x2j example/x2j.cpp example/lce-progress.hpp ${je2be_header_files})
-target_link_libraries(x2j ${je2be_exe_link_libraries} cxxopts)
-target_include_directories(x2j PRIVATE ${pbar_SOURCE_DIR})
+  add_executable(x2j example/x2j.cpp example/lce-progress.hpp ${je2be_header_files})
+  target_link_libraries(x2j ${je2be_exe_link_libraries} cxxopts)
+  target_include_directories(x2j PRIVATE ${pbar_SOURCE_DIR})
 
-add_executable(p2j example/p2j.cpp example/lce-progress.hpp ${je2be_header_files})
-target_link_libraries(p2j ${je2be_exe_link_libraries} cxxopts)
-target_include_directories(p2j PRIVATE ${pbar_SOURCE_DIR})
+  add_executable(p2j example/p2j.cpp example/lce-progress.hpp ${je2be_header_files})
+  target_link_libraries(p2j ${je2be_exe_link_libraries} cxxopts)
+  target_include_directories(p2j PRIVATE ${pbar_SOURCE_DIR})
 
-add_executable(dump example/dump.cpp ${je2be_header_files})
-target_link_libraries(dump je2be)
+  add_executable(dump example/dump.cpp ${je2be_header_files})
+  target_link_libraries(dump je2be)
 
-add_executable(je2be-test ${test_files} ${je2be_header_files})
-target_link_libraries(je2be-test ${je2be_exe_link_libraries} doctest)
-target_include_directories(je2be-test PRIVATE src)
+  add_executable(je2be-test ${test_files} ${je2be_header_files})
+  target_link_libraries(je2be-test ${je2be_exe_link_libraries} doctest)
+  target_include_directories(je2be-test PRIVATE src)
 
-add_executable(j2b2j test/j2b2j.cpp)
-target_link_libraries(j2b2j je2be doctest)
-target_include_directories(j2b2j PRIVATE src)
+  add_executable(j2b2j test/j2b2j.cpp)
+  target_link_libraries(j2b2j je2be doctest)
+  target_include_directories(j2b2j PRIVATE src)
 
-if (MSVC)
-  foreach(target IN ITEMS j2b b2j x2j je2be-test)
-    add_custom_command(TARGET ${target} POST_BUILD
-      COMMAND "${CMAKE_COMMAND}" -E copy "${mimalloc_BINARY_DIR}/\$(Configuration)/mimalloc.dll" "$<TARGET_FILE_DIR:${target}>/"
-      COMMAND "${CMAKE_COMMAND}" -E copy "${mimalloc_BINARY_DIR}/\$(Configuration)/mimalloc-redirect.dll" "$<TARGET_FILE_DIR:${target}>/"
-      COMMENT "Copy mimalloc dlls to output directory")
-  endforeach()
-  if (JE2BE_CORE_USE_INTEL_COMPILER)
-    foreach(target IN ITEMS je2be leveldb libdeflate_static zlibstatic mimalloc)
-      set_target_properties(${target} PROPERTIES VS_PLATFORM_TOOLSET "Intel C++ Compiler 2023")
-      target_compile_options(${target} PRIVATE /arch:SSE3)
+  if (MSVC)
+    foreach(target IN ITEMS j2b b2j x2j je2be-test)
+      add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy "${mimalloc_BINARY_DIR}/\$(Configuration)/mimalloc.dll" "$<TARGET_FILE_DIR:${target}>/"
+        COMMAND "${CMAKE_COMMAND}" -E copy "${mimalloc_BINARY_DIR}/\$(Configuration)/mimalloc-redirect.dll" "$<TARGET_FILE_DIR:${target}>/"
+        COMMENT "Copy mimalloc dlls to output directory")
     endforeach()
   endif()
+endif()
+
+if (MSVC AND JE2BE_CORE_USE_INTEL_COMPILER)
+  foreach(target IN ITEMS je2be leveldb libdeflate_static zlibstatic mimalloc)
+    set_target_properties(${target} PROPERTIES VS_PLATFORM_TOOLSET "Intel C++ Compiler 2023")
+    target_compile_options(${target} PRIVATE /arch:SSE3)
+  endforeach()
 endif()
 
 list(APPEND all_files ${test_files} ${je2be_header_files} ${je2be_src_files} example/j2b.cpp example/b2j.cpp example/lce-progress.hpp example/x2j.cpp example/p2j.cpp example/dump.cpp test/j2b2j.cpp)
