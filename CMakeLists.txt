@@ -488,6 +488,13 @@ if (zlib_imported_with_cpm GREATER -1)
     ${zlib_BINARY_DIR})
 endif()
 
+if (NOT TARGET ZLIB::ZLIB)
+  find_package(ZLIB QUIET)
+endif()
+if (TARGET ZLIB::ZLIB)
+  list(APPEND je2be_link_libraries ZLIB::ZLIB)
+endif()
+
 list(APPEND je2be_include_directories ${LZ4_BINARY_DIR}/lib)
 list(APPEND je2be_include_directories ${icu-cmake_BINARY_DIR}/include)
 
