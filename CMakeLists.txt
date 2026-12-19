@@ -46,6 +46,7 @@ endif()
 if (EXISTS "${libminecraft-file_SOURCE_DIR}/include/mcfile/be/db.hpp")
   file(READ "${libminecraft-file_SOURCE_DIR}/include/mcfile/be/db.hpp" _mcfile_be_db)
   string(REPLACE "if (!DB::Open(options, dir, &db).ok()) {" "#if defined(_WIN32)\n        if (!DB::Open(options, dir.string(), &db).ok()) {\n#else\n        if (!DB::Open(options, dir, &db).ok()) {\n#endif" _mcfile_be_db "${_mcfile_be_db}")
+  string(REPLACE "options.compression = kZlibRawCompression;" "#if defined(_WIN32)\n        options.compression = leveldb::kNoCompression;\n#else\n        options.compression = kZlibRawCompression;\n#endif" _mcfile_be_db "${_mcfile_be_db}")
   file(WRITE "${libminecraft-file_SOURCE_DIR}/include/mcfile/be/db.hpp" "${_mcfile_be_db}")
 endif()
 
