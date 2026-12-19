@@ -43,6 +43,12 @@ if (EXISTS "${libminecraft-file_SOURCE_DIR}/include/mcfile/stream/gz-file-input-
   file(WRITE "${libminecraft-file_SOURCE_DIR}/include/mcfile/stream/gz-file-input-stream.hpp" "${_mcfile_gz_input_stream}")
 endif()
 
+if (EXISTS "${libminecraft-file_SOURCE_DIR}/include/mcfile/be/db.hpp")
+  file(READ "${libminecraft-file_SOURCE_DIR}/include/mcfile/be/db.hpp" _mcfile_be_db)
+  string(REPLACE "if (!DB::Open(options, dir, &db).ok()) {" "#if defined(_WIN32)\n        if (!DB::Open(options, dir.string(), &db).ok()) {\n#else\n        if (!DB::Open(options, dir, &db).ok()) {\n#endif" _mcfile_be_db "${_mcfile_be_db}")
+  file(WRITE "${libminecraft-file_SOURCE_DIR}/include/mcfile/be/db.hpp" "${_mcfile_be_db}")
+endif()
+
 CPMAddPackage(
   NAME defer
   GITHUB_REPOSITORY kbinani/defer
